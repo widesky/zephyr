@@ -394,8 +394,26 @@ __syscall int uart_poll_in_u16(const struct device *dev, uint16_t *p_u16);
  * @param dev UART device instance.
  * @param out_char Character to send.
  */
-__syscall void uart_poll_out(const struct device *dev,
-			     unsigned char out_char);
+__syscall void uart_poll_out(const struct device *dev, unsigned char out_char);
+
+/**
+ * @brief Write a buffer to the device for output.
+ *
+ * This routine checks if the transmitter is full. When the
+ * transmitter is not full, it writes a character to the data
+ * register. It waits and blocks the calling thread otherwise. This
+ * function is a blocking call. It blocks the calling thread until the
+ * character is sent.  This is repeated for each character in the buffer.
+ *
+ * To send a character when hardware flow control is enabled, the handshake
+ * signal CTS must be asserted.
+ *
+ * @param dev UART device instance.
+ * @param out_chars Characters to send.
+ * @param size Size of the @a out_chars buffer
+ */
+__syscall void uart_poll_burst_out(const struct device *dev, const unsigned char *out_chars,
+				   int size);
 
 /**
  * @brief Write a 16-bit datum to the device for output.
@@ -412,6 +430,23 @@ __syscall void uart_poll_out(const struct device *dev,
  * @param out_u16 Wide data to send.
  */
 __syscall void uart_poll_out_u16(const struct device *dev, uint16_t out_u16);
+
+/**
+ * @brief Write a 16-bit wide buffer to the device for output.
+ *
+ * This routine checks if the transmitter is full. When the
+ * transmitter is not full, it writes a 16-bit datum to the data
+ * register. It waits and blocks the calling thread, otherwise. This
+ * function is a blocking call.  This is repeated for each datum in the buffer.
+ *
+ * To send a datum when hardware flow control is enabled, the handshake
+ * signal CTS must be asserted.
+ *
+ * @param dev UART device instance.
+ * @param out_u16 Wide data to send.
+ * @param size Size of the @a out_u16 buffer
+ */
+__syscall void uart_poll_burst_out_u16(const struct device *dev, const uint16_t *out_u16, int size);
 
 /**
  * @}

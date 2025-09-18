@@ -60,10 +60,12 @@ __subsystem struct uart_driver_api {
 	/** Console I/O function */
 	int (*poll_in)(const struct device *dev, unsigned char *p_char);
 	void (*poll_out)(const struct device *dev, unsigned char out_char);
+	void (*poll_burst_out)(const struct device *dev, const unsigned char *out_chars, int size);
 
 #ifdef CONFIG_UART_WIDE_DATA
 	int (*poll_in_u16)(const struct device *dev, uint16_t *p_u16);
 	void (*poll_out_u16)(const struct device *dev, uint16_t out_u16);
+	void (*poll_burst_out_u16)(const struct device *dev, const uint16_t *out_u16, int size);
 #endif
 
 	/** Console I/O function */
@@ -183,7 +185,25 @@ static inline void z_impl_uart_poll_out(const struct device *dev, unsigned char 
 {
 	const struct uart_driver_api *api = (const struct uart_driver_api *)dev->api;
 
-	api->poll_out(dev, out_char);
+	if (api->poll_out != NULL) {
+		api->poll_out(dev, out_char);
+	} else if (api->poll_burst_out != NULL) {
+		api->poll_burst_out(dev, &out_char, 1);
+	}
+}
+
+static inline void z_impl_uart_poll_burst_out(const struct device *dev,
+					      const unsigned char *out_chars, int size)
+{
+	const struct uart_driver_api *api = (const struct uart_driver_api *)dev->api;
+
+	if (api->poll_burst_out != NULL) {
+		api->poll_burst_out(dev, out_chars, size);
+	} else if (api->poll_out != NULL) {
+		while (size--) {
+			api->poll_out(dev, *out_chars++);
+		}
+	}
 }
 
 static inline void z_impl_uart_poll_out_u16(const struct device *dev, uint16_t out_u16)
@@ -191,10 +211,34 @@ static inline void z_impl_uart_poll_out_u16(const struct device *dev, uint16_t o
 #ifdef CONFIG_UART_WIDE_DATA
 	const struct uart_driver_api *api = (const struct uart_driver_api *)dev->api;
 
-	api->poll_out_u16(dev, out_u16);
+	if (api->poll_out_u16 != NULL) {
+		api->poll_out_u16(dev, out_u16);
+	} else if (api->poll_burst_out_u16 != NULL) {
+		api->poll_burst_out_u16(dev, &out_u16, 1);
+	}
 #else
 	ARG_UNUSED(dev);
 	ARG_UNUSED(out_u16);
+#endif
+}
+
+static inline void z_impl_uart_poll_burst_out_u16(const struct device *dev, const uint16_t *out_u16,
+						  int size)
+{
+#ifdef CONFIG_UART_WIDE_DATA
+	const struct uart_driver_api *api = (const struct uart_driver_api *)dev->api;
+
+	if (api->poll_burst_out_u16 != NULL) {
+		api->poll_burst_out_u16(dev, out_u16, size);
+	} else if (api->poll_out_u16 != NULL) {
+		while (size--) {
+			api->poll_out_u16(dev, *out_u16++);
+		}
+	}
+#else
+	ARG_UNUSED(dev);
+	ARG_UNUSED(out_u16);
+	ARG_UNUSED(size);
 #endif
 }
 
